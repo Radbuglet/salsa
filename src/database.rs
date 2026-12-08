@@ -4,7 +4,7 @@ use std::ptr::NonNull;
 use crate::views::DatabaseDownCaster;
 use crate::zalsa::{IngredientIndex, ZalsaDatabase};
 use crate::zalsa_local::CancellationToken;
-use crate::{Durability, Revision};
+use crate::{DatabaseKeyIndex, Durability, Revision};
 
 #[derive(Copy, Clone)]
 #[repr(transparent)]
@@ -36,6 +36,10 @@ impl<'db, Db: Database + ?Sized> From<&'db mut Db> for RawDatabase<'db> {
 /// The trait implemented by all Salsa databases.
 /// You can create your own subtraits of this trait using the `#[salsa::db]`(`crate::db`) procedural macro.
 pub trait Database: Send + ZalsaDatabase + AsDynDatabase {
+    fn active_query_key(&self) -> Option<DatabaseKeyIndex> {
+        self.zalsa_local().active_query().map(|(key, _stamp)| key)
+    }
+
     /// Enforces the configured eviction policies for all tracked functions.
     ///
     /// Like [`Self::trigger_lru_eviction`], this cancels running queries and
