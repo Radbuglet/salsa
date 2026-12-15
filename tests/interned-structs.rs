@@ -47,7 +47,7 @@ struct InternedPathBuf<'db> {
     data1: PathBuf,
 }
 
-#[salsa::interned(unsafe(no_lifetime), revisions = usize::MAX, debug)]
+#[salsa::interned(no_lifetime, debug)]
 struct InternedStringNoLifetime {
     data: String,
 }
@@ -80,12 +80,7 @@ struct InternedStringWithCustomId<'db> {
     data: String,
 }
 
-#[salsa::interned(
-    id = SalsaIdWrapper,
-    unsafe(no_lifetime),
-    revisions = usize::MAX,
-    debug
-)]
+#[salsa::interned(id = SalsaIdWrapper, no_lifetime, debug)]
 struct InternedStringWithCustomIdAndNoLifetime<'db> {
     data: String,
 }

@@ -3,12 +3,12 @@
 
 use salsa::plumbing::ZalsaDatabase;
 
-#[salsa::interned(unsafe(no_lifetime), revisions = usize::MAX, debug)]
+#[salsa::interned(no_lifetime, debug)]
 struct Name {
     text: String,
 }
 
-#[salsa::interned(unsafe(no_lifetime), revisions = usize::MAX, debug)]
+#[salsa::interned(no_lifetime, debug)]
 struct Age {
     #[returns(copy)]
     value: u32,

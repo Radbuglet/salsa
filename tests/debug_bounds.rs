@@ -31,13 +31,13 @@ struct NotDebugInterned {
     field: NotDebug,
 }
 
-#[salsa::interned(unsafe(no_lifetime), revisions = usize::MAX, debug)]
+#[salsa::interned(no_lifetime, debug)]
 struct DebugInternedNoLifetime {
     #[returns(copy)]
     field: Debug,
 }
 
-#[salsa::interned(unsafe(no_lifetime), revisions = usize::MAX)]
+#[salsa::interned(no_lifetime)]
 struct NotDebugInternedNoLifetime {
     #[returns(copy)]
     field: NotDebug,

@@ -2,7 +2,7 @@
 
 use salsa::{Durability, Setter};
 
-#[salsa::interned(unsafe(no_lifetime), revisions = usize::MAX)]
+#[salsa::interned(no_lifetime)]
 struct Interned {
     #[returns(copy)]
     field: u32,
