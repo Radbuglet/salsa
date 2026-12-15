@@ -161,6 +161,9 @@ pub fn db(args: TokenStream, input: TokenStream) -> TokenStream {
 /// - `persist(serialize = PATH, deserialize = PATH)` enables persistence with custom tuple
 ///   serialization functions. Either path may be omitted to use the corresponding [`serde`]
 ///   implementation.
+/// - `no_lifetime` omits the database lifetime from the generated struct. This bypasses the
+///   compile-time guarantee that an interned handle cannot outlive its database revision. Instead,
+///   the user will get a run-time panic if the value expires during a commit to the database.
 ///
 /// ## Legacy adapters
 ///
@@ -171,11 +174,6 @@ pub fn db(args: TokenStream, input: TokenStream) -> TokenStream {
 /// - `id = PATH` uses `PATH` as a legacy ID adapter instead of [`salsa::Id`]. The custom type must
 ///   implement [`Copy`] + [`Clone`] + [`PartialEq`] + [`Eq`] + [`Hash`] as well as
 ///   `salsa::plumbing::AsId` and `salsa::plumbing::FromId`.
-/// - **Unsafe: `no_lifetime` is strongly discouraged.** It adapts code that cannot carry the
-///   database lifetime by generating a struct without one. This bypasses the compile-time
-///   guarantee that an interned handle cannot outlive its database revision. The caller becomes
-///   responsible for ensuring every handle remains valid as revisions advance and interned slots
-///   may be reclaimed or reused.
 /// - **Unsafe: `unsafe(non_salsa_values)` is strongly discouraged.** It adapts field types that do
 ///   not implement [`salsa::SalsaValue`] by suppressing the generated checks. The caller becomes
 ///   responsible for ensuring retained values remain valid across revisions. Prefer adapting only
