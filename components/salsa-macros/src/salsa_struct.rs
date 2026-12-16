@@ -241,7 +241,7 @@ where
     /// Check that the generic parameters look as expected for this kind of struct.
     fn check_generics(&self) -> syn::Result<()> {
         if A::HAS_LIFETIME {
-            if !A::ELIDABLE_LIFETIME {
+            if !A::ELIDABLE_LIFETIME && self.args.no_lifetime.is_none() {
                 db_lifetime::require_db_lifetime(&self.struct_item.generics)
             } else {
                 Ok(())

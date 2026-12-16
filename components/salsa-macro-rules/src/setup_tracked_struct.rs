@@ -11,8 +11,24 @@ macro_rules! setup_tracked_struct {
         // Name of the struct.
         Struct: $Struct:ident,
 
+        // Name of the struct type with a `'static` argument (unless this type has no db lifetime,
+        // in which case this is the same as `$Struct`)
+        StructWithStatic: $StructWithStatic:ty,
+
+        // Name of the struct type with a `'_` argument (unless this type has no db lifetime,
+        // in which case this is the same as `$Struct`)
+        StructWithInfer: $StructWithInfer:ty,
+
         // Name of the `'db` lifetime that the user gave.
         db_lt: $db_lt:lifetime,
+
+        // optional db lifetime argument.
+        db_lt_arg: $($db_lt_arg:lifetime)?,
+
+        // the lifetime used in the desugared interned struct.
+        // if the `db_lt_arg`, is present, this is `db_lt_arg`, but otherwise,
+        // it is `'static`.
+        interior_lt: $interior_lt:lifetime,
 
         // Name user gave for `new`.
         new_fn: $new_fn:ident,
@@ -109,9 +125,9 @@ macro_rules! setup_tracked_struct {
     ) => {
         $(#[$attr])*
         #[derive(Copy, Clone, PartialEq, Eq, Hash)]
-        $vis struct $Struct<$db_lt>(
+        $vis struct $Struct< $($db_lt_arg)? >(
             ::salsa::Id,
-            ::std::marker::PhantomData<fn() -> &$db_lt ()>
+            ::std::marker::PhantomData<fn() -> &$interior_lt ()>
         );
 
         #[allow(dead_code)]
@@ -121,7 +137,7 @@ macro_rules! setup_tracked_struct {
             use $zalsa::tracked_struct as $zalsa_struct;
             use $zalsa::Revision as $Revision;
 
-            type $Configuration = $Struct<'static>;
+            type $Configuration = $StructWithStatic;
 
             #[allow(unused_lifetimes)]
             fn _assert_fields_are_salsa_values<$db_lt>() {
@@ -130,13 +146,13 @@ macro_rules! setup_tracked_struct {
             }
             let _ = _assert_fields_are_salsa_values;
 
-            impl<$db_lt> $zalsa::HasJar for $Struct<$db_lt> {
+            impl<$($db_lt_arg)?> $zalsa::HasJar for $Struct<$($db_lt_arg)?> {
                 type Jar = $zalsa_struct::JarImpl<$Configuration>;
                 const KIND: $zalsa::JarKind = $zalsa::JarKind::Struct;
             }
 
             $zalsa::register_jar! {
-                $zalsa::ErasedJar::erase::<$Struct<'static>>()
+                $zalsa::ErasedJar::erase::<$StructWithStatic>()
             }
 
             // SAFETY: The generated assertions above prove every field can be
@@ -162,7 +178,7 @@ macro_rules! setup_tracked_struct {
 
                 type Revisions = [$zalsa::AtomicRevision; $N];
 
-                type Struct<$db_lt> = $Struct<$db_lt>;
+                type Struct<$db_lt> = $Struct< $($db_lt_arg)? >;
 
                 fn untracked_fields(fields: &Self::Fields<'_>) -> impl ::std::hash::Hash {
                     ( $( &fields.$absolute_untracked_index ),* )
@@ -249,23 +265,23 @@ macro_rules! setup_tracked_struct {
                 }
             }
 
-            impl<$db_lt> $zalsa::FromId for $Struct<$db_lt> {
+            impl< $($db_lt_arg)? > $zalsa::FromId for $Struct< $($db_lt_arg)? > {
                 #[inline]
                 fn from_id(id: ::salsa::Id) -> Self {
                     $Struct(id, ::std::marker::PhantomData)
                 }
             }
 
-            impl $zalsa::AsId for $Struct<'_> {
+            impl< $($db_lt_arg)? > $zalsa::AsId for $Struct< $($db_lt_arg)? > {
                 #[inline]
                 fn as_id(&self) -> $zalsa::Id {
                     self.0
                 }
             }
 
-            impl $zalsa::SalsaStructInDb for $Struct<'_> {
+            impl< $($db_lt_arg)? > $zalsa::SalsaStructInDb for $Struct< $($db_lt_arg)? > {
                 type MemoIngredientMap = $zalsa::MemoIngredientSingletonIndex;
-                const LEAF_TYPE_IDS: &'static [$zalsa::TypeId] = &[$zalsa::TypeId::of::<$Struct<'static>>()];
+                const LEAF_TYPE_IDS: &'static [$zalsa::TypeId] = &[$zalsa::TypeId::of::<$StructWithStatic>()];
 
                 fn lookup_ingredient_index(aux: &$zalsa::Zalsa) -> $zalsa::IngredientIndices {
                     aux.lookup_jar_by_type::<$zalsa_struct::JarImpl<$Configuration>>().into()
@@ -280,8 +296,8 @@ macro_rules! setup_tracked_struct {
 
                 #[inline]
                 fn cast(id: $zalsa::Id, type_id: $zalsa::TypeId) -> $zalsa::Option<Self> {
-                    if type_id == $zalsa::TypeId::of::<$Struct<'static>>() {
-                        $zalsa::Some(<$Struct<'static> as $zalsa::FromId>::from_id(id))
+                    if type_id == $zalsa::TypeId::of::<$StructWithStatic>() {
+                        $zalsa::Some(<$StructWithStatic as $zalsa::FromId>::from_id(id))
                     } else {
                         $zalsa::None
                     }
@@ -298,14 +314,14 @@ macro_rules! setup_tracked_struct {
                 }
             }
 
-            impl $zalsa::TrackedStructInDb for $Struct<'_> {
+            impl< $($db_lt_arg)? > $zalsa::TrackedStructInDb for $Struct< $($db_lt_arg)? > {
                 fn database_key_index(zalsa: &$zalsa::Zalsa, id: $zalsa::Id) -> $zalsa::DatabaseKeyIndex {
                     $Configuration::ingredient_(zalsa).database_key_index(id)
                 }
             }
 
             $zalsa::macro_if! { $persist =>
-                impl $zalsa::serde::Serialize for $Struct<'_> {
+                impl< $($db_lt_arg)? > $zalsa::serde::Serialize for $Struct< $($db_lt_arg)? > {
                     fn serialize<S>(&self, serializer: S) -> ::std::result::Result<S::Ok, S::Error>
                     where
                         S: $zalsa::serde::Serializer,
@@ -314,7 +330,7 @@ macro_rules! setup_tracked_struct {
                     }
                 }
 
-                impl<'de> $zalsa::serde::Deserialize<'de> for $Struct<'_> {
+                impl<'de $(, $db_lt_arg)?> $zalsa::serde::Deserialize<'de> for $Struct< $($db_lt_arg)? > {
                     fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
                     where
                         D: $zalsa::serde::Deserializer<'de>,
@@ -327,16 +343,16 @@ macro_rules! setup_tracked_struct {
 
 
             $zalsa::macro_if! { $generate_debug_impl =>
-                impl ::std::fmt::Debug for $Struct<'_> {
+                impl< $($db_lt_arg)? > ::std::fmt::Debug for $Struct< $($db_lt_arg)? > {
                     fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
                         Self::default_debug_fmt(*self, f)
                     }
                 }
             }
 
-            unsafe impl $zalsa::SalsaValue for $Struct<'_> {}
+            unsafe impl< $($db_lt_arg)? > $zalsa::SalsaValue for $Struct< $($db_lt_arg)? > {}
 
-            impl<$db_lt> $Struct<$db_lt> {
+            impl<$db_lt> $Struct< $($db_lt_arg)? > {
                 pub fn $new_fn<$Db>(db: &$db_lt $Db, $($field_id: $field_ty),*) -> Self
                 where
                     // FIXME(rust-lang/rust#65991): The `db` argument *should* have the type `dyn Database`
@@ -385,7 +401,7 @@ macro_rules! setup_tracked_struct {
             }
 
             #[allow(unused_lifetimes)]
-            impl<'_db> $Struct<'_db> {
+            impl $StructWithInfer {
                 /// Default debug formatting for this struct (may be useful if you define your own `Debug` impl)
                 pub fn default_debug_fmt(this: Self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result
                 where

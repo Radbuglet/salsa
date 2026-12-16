@@ -376,6 +376,9 @@ pub fn input(args: TokenStream, input: TokenStream) -> TokenStream {
 /// - `persist(serialize = PATH, deserialize = PATH)` enables persistence with custom tuple
 ///   serialization functions. Either path may be omitted to use the corresponding [`serde`]
 ///   implementation.
+/// - `no_lifetime` omits the database lifetime from the generated struct. This bypasses the
+///   compile-time guarantee that an interned handle cannot outlive its database revision. Instead,
+///   the user will get a run-time panic if the value expires during a commit to the database.
 ///
 /// ## Struct field attributes
 ///

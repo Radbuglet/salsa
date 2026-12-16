@@ -37,7 +37,7 @@ impl AllowedOptions for TrackedStruct {
 
     const DEBUG: bool = true;
 
-    const NO_LIFETIME: bool = false;
+    const NO_LIFETIME: bool = true;
 
     const NON_SALSA_VALUES: bool = false;
 
@@ -97,7 +97,30 @@ impl Macro {
         let attrs = &self.struct_item.attrs;
         let vis = &self.struct_item.vis;
         let struct_ident = &self.struct_item.ident;
+        let has_lifetime = salsa_struct.generate_lifetime();
         let db_lt = db_lifetime::db_lifetime(&self.struct_item.generics);
+        let (db_lt_arg, struct_with_static, struct_with_infer, interior_lt) = if has_lifetime {
+            (
+                Some(db_lt.clone()),
+                quote!(#struct_ident<'static>),
+                quote!(#struct_ident<'_>),
+                db_lt.clone(),
+            )
+        } else {
+            let span = syn::spanned::Spanned::span(&self.struct_item.generics);
+            let static_lifetime = syn::Lifetime {
+                apostrophe: span,
+                ident: syn::Ident::new("static", span),
+            };
+
+            (
+                None,
+                quote!(#struct_ident),
+                quote!(#struct_ident),
+                static_lifetime,
+            )
+        };
+
         let new_fn = salsa_struct.constructor_name();
 
         let field_ids = salsa_struct.field_ids();
@@ -172,7 +195,11 @@ impl Macro {
                     attrs: [#(#attrs),*],
                     vis: #vis,
                     Struct: #struct_ident,
+                    StructWithStatic: #struct_with_static,
+                    StructWithInfer: #struct_with_infer,
                     db_lt: #db_lt,
+                    db_lt_arg: #db_lt_arg,
+                    interior_lt: #interior_lt,
                     new_fn: #new_fn,
 
                     field_ids: [#(#field_ids),*],

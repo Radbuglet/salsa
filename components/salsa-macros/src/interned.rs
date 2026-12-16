@@ -118,10 +118,11 @@ impl Macro {
         let id = salsa_struct.id();
         let revisions = salsa_struct.revisions();
 
-        let (db_lt_arg, cfg, interior_lt) = if has_lifetime {
+        let (db_lt_arg, struct_with_static, struct_with_infer, interior_lt) = if has_lifetime {
             (
                 Some(db_lt.clone()),
                 quote!(#struct_ident<'static>),
+                quote!(#struct_ident<'_>),
                 db_lt.clone(),
             )
         } else {
@@ -131,7 +132,12 @@ impl Macro {
                 ident: syn::Ident::new("static", span),
             };
 
-            (None, quote!(#struct_ident), static_lifetime)
+            (
+                None,
+                quote!(#struct_ident),
+                quote!(#struct_ident),
+                static_lifetime,
+            )
         };
 
         let persist = self.args.persist();
@@ -173,7 +179,8 @@ impl Macro {
                     vis: #vis,
                     Struct: #struct_ident,
                     StructData: #struct_data_ident,
-                    StructWithStatic: #cfg,
+                    StructWithStatic: #struct_with_static,
+                    StructWithInfer: #struct_with_infer,
                     db_lt: #db_lt,
                     db_lt_arg: #db_lt_arg,
                     id: #id,
