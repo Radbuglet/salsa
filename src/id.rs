@@ -170,12 +170,12 @@ impl Debug for Id {
     }
 }
 
-/// Internal salsa trait for types that can be represented as a salsa id.
+/// Salsa trait for types that can be represented as a salsa [`Id`].
 pub trait AsId: Sized {
     fn as_id(&self) -> Id;
 }
 
-/// Internal Salsa trait for types that are just a newtype'd [`Id`][].
+/// Salsa trait for types that are just a newtype'd [`Id`][].
 pub trait FromId {
     fn from_id(id: Id) -> Self;
 }

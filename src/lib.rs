@@ -305,7 +305,7 @@ pub use self::database::Database;
 pub use self::database_impl::DatabaseImpl;
 pub use self::durability::Durability;
 pub use self::event::{Event, EventKind};
-pub use self::id::Id;
+pub use self::id::{AsId, FromId, Id};
 pub use self::input::setter::Setter;
 pub use self::key::DatabaseKeyIndex;
 pub use self::return_mode::SalsaAsDeref;
