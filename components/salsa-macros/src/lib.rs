@@ -241,6 +241,9 @@ pub fn interned(args: TokenStream, input: TokenStream) -> TokenStream {
 /// struct type must be reachable through exactly one variant, including through nested supertypes,
 /// so that Salsa can determine its enum variant unambiguously.
 ///
+/// As a special case, this macro can also take a tuple struct with a single field and transform it
+/// into a newtype wrapper which can be used as a query key.
+///
 /// See [supertypes in the `salsa` crate documentation] for more details.
 ///
 /// # Example
