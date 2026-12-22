@@ -1,5 +1,5 @@
 use proc_macro2::TokenStream;
-use syn::{spanned::Spanned, visit_mut::VisitMut};
+use syn::{punctuated::Punctuated, spanned::Spanned, visit_mut::VisitMut};
 
 use crate::token_stream_with_error;
 
@@ -284,6 +284,30 @@ fn struct_impl(struct_item: syn::ItemStruct) -> syn::Result<TokenStream> {
         }
     };
 
+    let mut where_clause_with_tracked_struct =
+        where_clause.cloned().unwrap_or_else(|| syn::WhereClause {
+            where_token: <syn::Token![where]>::default(),
+            predicates: Punctuated::new(),
+        });
+
+    where_clause_with_tracked_struct
+        .predicates
+        .push(syn::parse_quote! {
+            // rustc rejects trivial bounds, but it cannot see through higher-ranked bounds
+            // with its check :^)
+            for<'__trivial_bounds> #inner_type_static: zalsa::TrackedStructInDb
+        });
+
+    let tracked_struct_in_db = quote! {
+        impl #impl_generics zalsa::TrackedStructInDb for #struct_name #type_generics
+        #where_clause_with_tracked_struct
+        {
+            fn database_key_index(zalsa: &zalsa::Zalsa, id: zalsa::Id) -> zalsa::DatabaseKeyIndex {
+                <#inner_type_static as zalsa::TrackedStructInDb>::database_key_index(zalsa, id)
+            }
+        }
+    };
+
     let all_impls = quote! {
         const _: () = {
             use salsa::plumbing as zalsa;
@@ -291,6 +315,7 @@ fn struct_impl(struct_item: syn::ItemStruct) -> syn::Result<TokenStream> {
             #as_id
             #from_id
             #salsa_struct_in_db
+            #tracked_struct_in_db
         };
     };
     Ok(all_impls)
