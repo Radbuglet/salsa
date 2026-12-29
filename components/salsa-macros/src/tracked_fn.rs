@@ -398,7 +398,7 @@ pub fn check_db_argument<'arg>(
             let tykind_error_msg =
                 "must have type `&dyn Db`, where `Db` is some Salsa Database trait";
 
-            let syn::Type::Reference(ref_type) = &*typed.ty else {
+            let syn::Type::Reference(ref_type) = strip_invisible_ty_groups(&*typed.ty) else {
                 return Err(syn::Error::new(typed.ty.span(), tykind_error_msg));
             };
 
@@ -416,7 +416,7 @@ pub fn check_db_argument<'arg>(
                     return Err(m.span());
                 }
 
-                let syn::Type::TraitObject(d) = &*ref_type.elem else {
+                let syn::Type::TraitObject(d) = strip_invisible_ty_groups(&*ref_type.elem) else {
                     return Err(ref_type.span());
                 };
 
@@ -456,4 +456,12 @@ pub fn check_db_argument<'arg>(
             Ok((db_ident, db_path))
         }
     }
+}
+
+fn strip_invisible_ty_groups(mut ty: &syn::Type) -> &syn::Type {
+    while let syn::Type::Group(group) = ty {
+        ty = &group.elem;
+    }
+
+    ty
 }
